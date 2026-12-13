@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>CaseVault – Hệ thống quản lý vụ việc và hồ sơ nghiệp vụ</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="lg" viewBox="0 0 64 68"><path d="M32 3 59 13v21c0 15-12 25-27 31C17 59 5 49 5 34V13z" fill="rgba(12,40,110,.55)" stroke="#4a86ff" stroke-width="2.5"/><path d="M32 16v30M20 22h24M20 22l-6 12h12zM44 22l-6 12h12zM24 46h16" fill="none" stroke="#e0b45c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+ <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+ <symbol id="i-find" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6zM14 3v5h5"/><circle cx="12" cy="14" r="2.5"/><path d="m14 16 2 2"/></symbol>
+ <symbol id="i-bars" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M2 20h20"/></symbol>
+ <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+ <symbol id="i-car" viewBox="0 0 24 24"><path d="M5 16v-5l2-5h10l2 5v5M3 16h18M7 19v-3m10 3v-3"/></symbol>
+ <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+</svg>
+<div id="landing" data-s="0">
+
+<div id="cam"><video id="v" autoplay muted loop playsinline preload="auto" poster="assets/poster.jpg"><source src="assets/bg.mp4" type="video/mp4"></video></div>
+<div id="tint"></div><div id="dim"></div><div id="cur"></div>
+<header id="top">
+ <a class="brand" href="#home" data-go="0"><svg><use href="#lg"/></svg>CaseVault</a>
+ <nav aria-label="Điều hướng"><a class="nl" href="#home" data-go="0">Trang chủ</a><a class="nl" href="#case" data-go="1">Vụ việc</a><a class="nl" href="#archive" data-go="2">Hồ sơ</a><a class="nl" href="#progress" data-go="3">Tiến độ</a></nav>
+ <a class="login" href="#app/sub" data-app="sub">Đăng nhập</a>
+</header>
+<main id="stage">
+ <section class="scene" aria-label="Trang chủ"><div class="hero">
+  <svg class="lg rv px" viewBox="0 0 64 68" style="--i:0"><use href="#lg"/></svg>
+  <h1 class="rv" style="--i:1">CHÀO MỪNG</h1>
+  <h2 class="rv" style="--i:2">ĐẾN VỚI HỆ THỐNG QUẢN LÝ VỤ VIỆC VÀ HỒ SƠ NGHIỆP VỤ</h2>
+  <div class="tags rv" style="--i:3"><i class="ln"></i><span>Hiện đại</span><b></b><span>Bảo mật</span><b></b><span>Hiệu quả</span><i class="ln"></i></div>
+  <div class="ftp gp rv px" style="--i:4">
+   <button class="ft" data-go="1"><svg class="i"><use href="#i-folder"/></svg>Quản lý vụ việc nhanh chóng</button>
+   <button class="ft" data-go="2"><svg class="i"><use href="#i-find"/></svg>Lưu trữ hồ sơ khoa học</button>
+   <button class="ft" data-go="3"><svg class="i"><use href="#i-bars"/></svg>Theo dõi tiến độ minh bạch</button>
+  </div>
+  <div class="hint rv" style="--i:5"><span class="mouse"></span>Cuộn hoặc dùng phím mũi tên để khám phá</div>
+ </div></section>
+ <section class="scene" aria-label="Vụ việc"><div class="cw"><div>
+  <h3 class="rv" style="--i:0">Quản lý vụ việc nhanh chóng</h3>
+  <p class="rv" style="--i:1">Tiếp nhận hồ sơ, phân công người phụ trách, duyệt và đóng hồ sơ trong một quy trình sáu trạng thái. Mỗi bước đều có người chịu trách nhiệm.</p>
+  <ul class="pts rv" style="--i:2"><li>Tạo hồ sơ với mã vụ việc tự cấp, không đổi</li><li>Tìm kiếm và lọc theo mã, tiêu đề, trạng thái, loại, người phụ trách</li><li>Chỉ chuyển trạng thái đúng quy trình, trả về bắt buộc có lý do</li></ul>
+  <a class="cta rv" style="--i:3" href="https://claude.ai/artifact/4jCEE4oet2XJ4mY8pUxQC4" target="_blank" rel="noopener" data-wipe>Xem danh sách hồ sơ</a></div>
+  <div class="vis rv px" style="--i:2"><ol class="flow gp"><li style="--k:0">Mới</li><li style="--k:1">Đã phân công</li><li style="--k:2">Đang xử lý</li><li style="--k:3">Chờ duyệt</li><li style="--k:4">Đã duyệt</li><li style="--k:5">Đã đóng</li></ol></div>
+ </div></section>
+ <section class="scene" aria-label="Hồ sơ"><div class="cw"><div>
+  <h3 class="rv" style="--i:0">Lưu trữ hồ sơ khoa học</h3>
+  <p class="rv" style="--i:1">Đối tượng, phương tiện, tài liệu và hình ảnh được gắn đúng vào vụ việc, lưu có cấu trúc và dễ truy xuất.</p>
+  <ul class="pts rv" style="--i:2"><li>Trường nhạy cảm chỉ hiển thị đầy đủ cho vai trò được phép</li><li>Tệp tải lên được tính mã băm, không ghi đè bản gốc</li><li>Một đối tượng hoặc phương tiện có thể thuộc nhiều vụ việc</li></ul>
+  <a class="cta rv" style="--i:3" href="#app/sub" data-app="sub">Mở Đối tượng và Phương tiện</a></div>
+  <div class="vis cards rv px" style="--i:2">
+   <div class="card gp"><svg class="i"><use href="#i-user"/></svg><div><b>Đối tượng</b><small>Cá nhân và tổ chức liên quan đến vụ việc</small></div></div>
+   <div class="card gp"><svg class="i"><use href="#i-car"/></svg><div><b>Phương tiện</b><small>Biển số, nhãn hiệu, số khung, số máy</small></div></div>
+   <div class="card gp"><svg class="i"><use href="#i-find"/></svg><div><b>Tài liệu và ảnh</b><small>Kiểm tra loại, dung lượng và mã băm khi tải lên</small></div></div>
+  </div>
+ </div></section>
+ <section class="scene" aria-label="Tiến độ"><div class="cw"><div>
+  <h3 class="rv" style="--i:0">Theo dõi tiến độ minh bạch</h3>
+  <p class="rv" style="--i:1">Mọi thay đổi của hồ sơ được ghi thành lịch sử xử lý: ai làm, lúc nào, làm gì. Nhật ký truy cập ghi lại các thao tác nhạy cảm.</p>
+  <ul class="pts rv" style="--i:2"><li>Lịch sử xử lý chỉ thêm, không sửa hoặc xóa</li><li>Admin xem và lọc nhật ký truy cập</li><li>Truy cập bị từ chối cũng được ghi lại</li></ul>
+  <a class="cta rv" style="--i:3" href="https://claude.ai/artifact/4jCEE4oet2XJ4mY8pUxQC4" target="_blank" rel="noopener" data-wipe>Xem lịch sử trong hồ sơ</a></div>
+  <div class="vis rv px" style="--i:2"><ul class="tl gp"><li><b>Tạo hồ sơ</b><small>Hệ thống, 08:30</small></li><li><b>Phân công người phụ trách</b><small>Cán bộ quản lý, 09:05</small></li><li><b>Bắt đầu xử lý</b><small>Nguyễn Văn An, 10:12</small></li><li><b>Gửi duyệt</b><small>Nguyễn Văn An, 15:40</small></li><li class="lk"><svg class="i"><use href="#i-lock"/></svg>Bản ghi chỉ thêm, không sửa hoặc xóa</li></ul></div>
+ </div></section>
+</main>
+<nav id="rail" aria-label="Chuyển cảnh">
+ <button class="dot" data-go="0" aria-label="Trang chủ"><span>Trang chủ</span></button><button class="dot" data-go="1" aria-label="Vụ việc"><span>Vụ việc</span></button><button class="dot" data-go="2" aria-label="Hồ sơ"><span>Hồ sơ</span></button><button class="dot" data-go="3" aria-label="Tiến độ"><span>Tiến độ</span></button>
+</nav>
+
+<div id="load"><svg viewBox="0 0 64 68" fill="none" stroke-linecap="round" stroke-linejoin="round"><path class="d" d="M32 3 59 13v21c0 15-12 25-27 31C17 59 5 49 5 34V13z" stroke="#4a86ff" stroke-width="2.5"/><path class="d" d="M32 16v30M20 22h24M20 22l-6 12h12zM44 22l-6 12h12zM24 46h16" stroke="#e0b45c" stroke-width="2.2"/></svg></div>
+</div>
+<section id="auth" hidden aria-labelledby="authTitle">
+ <a class="auth-brand" href="#home" data-home><span class="auth-mark">CV</span><span>CaseVault<small>HỆ THỐNG NGHIỆP VỤ</small></span></a>
+ <div class="auth-layout">
+  <div class="auth-intro"><span class="auth-kicker">CASE MANAGEMENT · 2026</span><h1>Hồ sơ rõ ràng.<br>Quy trình minh bạch.</h1><p>Đăng nhập để tiếp tục quản lý vụ việc, đối tượng và phương tiện.</p></div>
+  <div class="auth-panel">
+   <div class="auth-head"><span>CASEVAULT / TÀI KHOẢN</span><h2 id="authTitle">Đăng nhập</h2><p id="authDesc">Chọn tài khoản mẫu hoặc nhập thông tin của bạn.</p></div>
+   <div class="auth-tabs" role="tablist" aria-label="Chọn hình thức tài khoản"><button class="on" type="button" data-auth-mode="login" role="tab" aria-selected="true">Đăng nhập</button><button type="button" data-auth-mode="register" role="tab" aria-selected="false">Đăng ký</button></div>
+   <form id="loginForm" data-auth-form="login">
+    <label class="auth-field">Tài khoản mẫu<select id="demoAccount"><option value="quanly@casevault.vn">Quản lý · Nguyễn Văn An</option><option value="xem@casevault.vn">Người xem · Trần Minh Hà</option></select></label>
+    <label class="auth-field">Email<input id="loginEmail" type="email" autocomplete="username" required></label>
+    <label class="auth-field">Mật khẩu<input id="loginPassword" type="password" autocomplete="current-password" required></label>
+    <button class="auth-submit" type="submit">Đăng nhập <span aria-hidden="true">→</span></button>
+   </form>
+   <form id="registerForm" data-auth-form="register" hidden>
+    <label class="auth-field">Họ và tên<input id="registerName" type="text" autocomplete="name" maxlength="80" required></label>
+    <label class="auth-field">Email<input id="registerEmail" type="email" autocomplete="email" required></label>
+    <label class="auth-field">Mật khẩu<input id="registerPassword" type="password" autocomplete="new-password" minlength="8" required></label>
+    <label class="auth-field">Nhập lại mật khẩu<input id="registerConfirm" type="password" autocomplete="new-password" minlength="8" required></label>
+    <button class="auth-submit" type="submit">Tạo tài khoản <span aria-hidden="true">→</span></button>
+   </form>
+   <p id="authMessage" class="auth-message" role="status" aria-live="polite"></p>
+   <p class="auth-demo">Tài khoản mẫu: <b>quanly@casevault.vn</b> hoặc <b>xem@casevault.vn</b><br>Mật khẩu chung: <b>CaseVault2026!</b></p>
+   <button class="auth-home" type="button" data-home>← Quay về trang chủ</button>
+  </div>
+ </div>
+</section>
+<div id="app" hidden>
+<aside>
+  <a class="logo" href="#home" data-home aria-label="Về trang chủ"><svg aria-hidden="true"><use href="#lg"/></svg><span>CaseVault<small>WORKSPACE</small></span></a>
+  <div class="nav-group"><span class="nav-label">HỒ SƠ NGHIỆP VỤ</span><button class="nv" data-p="cases" id="n0"></button><button class="nv" data-p="sub" id="n1"></button><button class="nv" data-p="veh" id="n2"></button></div>
+  <div class="nav-group"><span class="nav-label">QUẢN TRỊ HỆ THỐNG</span><button class="nv" data-p="users" id="n3"></button><button class="nv" data-p="roles" id="n4"></button><button class="nv" data-p="password" id="n5"></button></div>
+  <div class="side-note"><span class="online-dot"></span><span>Không gian làm việc<small>CaseVault nội bộ</small></span></div>
+</aside>
+<div class="col">
+  <header class="hd"><nav id="cr" aria-label="Breadcrumb"></nav>
+    <div class="who"><span id="currentUser"></span><span id="currentRole" class="role-label"></span><span class="av">NA</span><button id="logout" type="button">Đăng xuất</button></div></header>
+  <main id="main"></main>
+</div>
+<div id="toast" role="status"></div>
+</div>
+<div id="wipe"><i></i><i></i><i></i><svg viewBox="0 0 64 68"><use href="#lg"/></svg></div>
+<script src="script.js"></script>
+</body>
+</html>
