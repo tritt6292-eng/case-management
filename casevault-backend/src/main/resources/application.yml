@@ -1,0 +1,25 @@
+spring:
+  application:
+    name: casevault-backend
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/casevault}
+    username: ${DB_USER:casevault}
+    password: ${DB_PASSWORD:casevault}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate          # schema do Flyway quan ly (NFR-MNT-02)
+    properties:
+      hibernate.jdbc.time_zone: UTC   # luu UTC, hien thi gio VN o tang giao dien (FR-COM-04)
+  flyway:
+    enabled: true
+  messages:
+    basename: messages
+    encoding: UTF-8
+
+server:
+  port: 8080
+
+casevault:
+  security:
+    password-min-length: 8   # FR-AUTH-10, gia tri cho OTS
