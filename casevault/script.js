@@ -50,8 +50,16 @@ const V=[['Ô tô','51A-123.45','Toyota','Trắng','RL4BA0C0000012345','1NZ01234
 const sub=S.map((r,i)=>({id:i+1,type:r[0],name:r[1],birth:r[2],idn:r[3],addr:r[4],note:r[5],cases:r[6],own:[]}));
 const veh=V.map((r,i)=>({id:i+1,vtype:r[0],plate:r[1],brand:r[2],color:r[3],chassis:r[4],engine:r[5],note:r[6],cases:r[7],own:r[8]}));
 const statuses=['Mới','Đã phân công','Đang xử lý','Chờ duyệt','Đã duyệt','Đã đóng'];
-const cases=(()=>{const seed=Object.entries(CT).map(([code,title],i)=>({id:i+1,code:`VV-2026-${code}`,title,category:['Hợp đồng','Tài sản','Khiếu nại','Tuân thủ'][i%4],status:statuses[Math.min(i,5)],assignee:['Nguyễn Văn An','Trần Minh Hà','Lê Quốc Bảo'][i%3],created:`2026-0${(i%8)+1}-0${(i%8)+1}`,description:'Hồ sơ vụ việc mẫu. Cập nhật thông tin và tiến độ xử lý tại đây.',cases:[]}));try{const saved=JSON.parse(localStorage.getItem('cv.caseRecords.v1')||'null');return Array.isArray(saved)?saved:seed}catch{return seed}})();
+const cases=[];
 const DB={cases,sub,veh},SENS=new Set(['idn','addr','chassis','engine']),PS=5,today=new Date().toISOString().slice(0,10);
+/* ===== Vụ việc: dữ liệu lấy từ backend (/api/cases), không còn localStorage ===== */
+const CS={items:[],total:0,pages:1,stats:null};
+function apiErr(e){if(e&&e.status===401)return;toast((e&&e.message)||'Có lỗi hệ thống, vui lòng thử lại','err')}
+function upsertCase(r){const i=cases.findIndex(x=>x.id===r.id);if(i<0){cases.push({cases:[],own:[],...r});return cases[cases.length-1]}cases[i]={...cases[i],...r};return cases[i]}
+async function loadCaseList(){const p=new URLSearchParams({page:P.page-1,size:PS});if(P.q.trim())p.set('q',P.q.trim());if(P.f)p.set('status',P.f);const[l,s]=await Promise.all([api('/api/cases?'+p),api('/api/cases/stats')]);CS.items=l.items.map(x=>upsertCase({...x,assignee:x.assignee||''}));CS.total=l.totalElements;CS.pages=Math.max(1,l.totalPages);CS.stats=s}
+async function loadCaseDetail(id){const d=await api('/api/cases/'+id);return upsertCase({...d,assignee:d.assignee||'',description:d.description||''})}
+async function refreshTable(){if(P.pg!=='cases'){$('#tb').innerHTML=tableV();return}const n=refreshTable.n=(refreshTable.n||0)+1;try{await loadCaseList()}catch(e){apiErr(e);return}if(n!==refreshTable.n)return;const tb=$('#tb');if(!tb)return;tb.innerHTML=tableV();const st=$('.case-stats');if(st)st.outerHTML=caseStats()}
+async function saveCaseApi(d,b){const body={title:d.title,category:d.category,status:d.status,assignee:d.assignee,created:d.created,description:d.description};try{const res=P.id?await api('/api/cases/'+P.id,{method:'PUT',body}):await api('/api/cases',{method:'POST',body});P.id=res.id;dirty=false;F.ack=false;P.mode='detail';render();toast(res.message||'Đã lưu thay đổi')}catch(e){b.disabled=false;b.textContent='Lưu';apiErr(e)}}
 const fd=v=>v?v.split('-').reverse().join('/'):'—';
 /* Cấu hình từng màn hình: field = [khóa, nhãn, kiểu, bắt buộc, độ dài tối đa, lựa chọn, rộng] */
 const CFG={
@@ -77,7 +85,7 @@ const POLICY_KEY='cv.rolePolicies.v1',DEFAULT_POLICY={
  'Người xem':{casesRead:true,casesWrite:false,recordsRead:true,recordsWrite:false,sensitiveRead:false,usersManage:false,rolesManage:false}
 };
 function policies(){try{const saved=JSON.parse(localStorage.getItem(POLICY_KEY)||'{}');return Object.fromEntries(Object.keys(DEFAULT_POLICY).map(r=>[r,{...DEFAULT_POLICY[r],...(saved[r]||{})}]))}catch{return JSON.parse(JSON.stringify(DEFAULT_POLICY))}}
-const permission=(key,who=role)=>!!(policies()[who]||{})[key];
+const permission=(key,who)=>{if(who===undefined){const u=CV.currentUser&&CV.currentUser();if(u&&u.permissions)return !!u.permissions[key]}return !!(policies()[who||role]||{})[key]};
 const viewer=()=>!permission(P.pg==='cases'?'casesWrite':'recordsWrite');
 const FAC=(()=>{let s='';for(let r=0;r<7;r++)for(let c=0;c<44;c++){const l=Math.random()<.16;s+=`<rect x="${c*28+6}" y="${r*24+8}" width="18" height="12" rx="1.5"${l?` class="lt" style="animation-delay:${(Math.random()*6).toFixed(1)}s"`:''}/>`}return`<svg class="fac" viewBox="0 0 1232 176" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${s}</svg>`})();
 const SK='<div class="sk"></div>'.repeat(5);
@@ -98,14 +106,21 @@ function rolesView(){const p=policies();return`${specialBand('Vai trò và quy�
 function passwordView(){return`${specialBand('Đổi mật khẩu','Xác nhận mật khẩu hiện tại trước khi cập nhật.') }<div class="wrap page"><form id="passwordForm" class="card password-form"><label class="fl">Mật khẩu hiện tại<input type="password" name="current" autocomplete="current-password" required></label><label class="fl">Mật khẩu mới<input type="password" name="next" minlength="8" autocomplete="new-password" required></label><label class="fl">Nhập lại mật khẩu mới<input type="password" name="confirm" minlength="8" autocomplete="new-password" required></label><div class="bar"><button class="btn" type="submit">Cập nhật mật khẩu</button></div></form></div>`}
 function render(){document.querySelectorAll('.nv[data-p]').forEach(b=>{b.classList.toggle('on',b.dataset.p===P.pg);const guard={cases:'casesRead',sub:'recordsRead',veh:'recordsRead',users:'usersManage',roles:'rolesManage'}[b.dataset.p];b.hidden=!!guard&&!permission(guard)});crumbs();const m=$('#main');clearTimeout(render.t);
  if(!CFG[P.pg]){m.innerHTML=P.pg==='users'?usersView():P.pg==='roles'?rolesView():passwordView();return}
+ if(P.pg==='cases'&&(P.mode==='list'||P.id)){const tk=render.k=(render.k||0)+1,mode=P.mode,id=P.id;
+  m.innerHTML=(mode==='list'?band():'')+`<div class="wrap page"><div class="card">${SK}</div></div>`;
+  (async()=>{try{if(mode==='list')await loadCaseList();else await loadCaseDetail(id)}catch(e){if(tk!==render.k)return;apiErr(e);
+    if(mode==='list')$('.wrap',m).innerHTML='<div class="card"><p class="empty" style="padding:24px">Không tải được dữ liệu. Kiểm tra backend đang chạy rồi thử lại.</p></div>';else nav({mode:'list',id:null});return}
+   if(tk!==render.k)return;
+   if(mode==='form'){m.innerHTML=band()+formV();return}
+   m.innerHTML=band()+'<div class="wrap page"></div>';$('.wrap',m).innerHTML=mode==='list'?listV():detailV()})();return}
  if(P.mode==='form'){m.innerHTML=band()+formV();return}
  m.innerHTML=band()+`<div class="wrap page"><div class="card">${SK}</div></div>`;
  render.t=setTimeout(()=>{$('.wrap',m).innerHTML=P.mode==='list'?listV():detailV()},420)}
-function tableV(){const c=CFG[P.pg],q=P.q.trim().toLowerCase(),r=DB[P.pg].filter(x=>(!P.f||x[c.fk]===P.f)&&(!q||c.hit(x,q))),n=Math.max(1,Math.ceil(r.length/PS));P.page=Math.min(P.page,n);
- const s=r.slice((P.page-1)*PS,P.page*PS),b=(p,l,off)=>`<button class="pb${p===P.page&&!l?' on':''}" data-act="pg" data-n="${p}"${off?' disabled':''}>${l||p}</button>`;
+function tableV(){const c=CFG[P.pg],q=P.q.trim().toLowerCase(),isC=P.pg==='cases',r=isC?{length:CS.total}:DB[P.pg].filter(x=>(!P.f||x[c.fk]===P.f)&&(!q||c.hit(x,q))),n=isC?CS.pages:Math.max(1,Math.ceil(r.length/PS));P.page=Math.min(P.page,n);
+ const s=isC?CS.items:r.slice((P.page-1)*PS,P.page*PS),b=(p,l,off)=>`<button class="pb${p===P.page&&!l?' on':''}" data-act="pg" data-n="${p}"${off?' disabled':''}>${l||p}</button>`;
  let pg=b(P.page-1,'‹',P.page<2);for(let i=1;i<=n;i++)pg+=b(i);pg+=b(P.page+1,'›',P.page>=n);
  return`<div class="tw"><table><thead><tr>${c.cols.map(h=>`<th>${h}</th>`).join('')}<th></th></tr></thead><tbody>${s.map(x=>`<tr data-act="open" data-id="${x.id}" tabindex="0">${c.row(x).map(v=>`<td>${v}</td>`).join('')}<td class="go"><span>Xem chi tiết</span>${P.pg==='cases'&&!viewer()?`<button class="row-edit" data-act="edit-row" data-id="${x.id}" aria-label="Sửa hồ sơ ${esc(x.code)}">Sửa</button>`:''}</td></tr>`).join('')||`<tr><td class="empty" colspan="9">Không có dữ liệu phù hợp. Thử đổi từ khóa hoặc bộ lọc.</td></tr>`}</tbody></table></div><div class="pager"><span>${r.length} ${c.one}</span><div>${pg}</div></div>`}
-function caseStats(){const rows=DB.cases;return`<section class="case-stats" aria-label="Tổng quan hồ sơ"><div><span class="stat-mark total"></span><span class="stat-label">Tổng hồ sơ</span><b>${rows.length}</b></div><div><span class="stat-mark active"></span><span class="stat-label">Đang xử lý</span><b>${rows.filter(r=>r.status==='Đang xử lý').length}</b></div><div><span class="stat-mark review"></span><span class="stat-label">Chờ duyệt</span><b>${rows.filter(r=>r.status==='Chờ duyệt').length}</b></div><div><span class="stat-mark closed"></span><span class="stat-label">Đã đóng</span><b>${rows.filter(r=>r.status==='Đã đóng').length}</b></div></section>`}
+function caseStats(){const s=CS.stats||{total:0,inProgress:0,pendingReview:0,closed:0};return`<section class="case-stats" aria-label="Tổng quan hồ sơ"><div><span class="stat-mark total"></span><span class="stat-label">Tổng hồ sơ</span><b>${s.total}</b></div><div><span class="stat-mark active"></span><span class="stat-label">Đang xử lý</span><b>${s.inProgress}</b></div><div><span class="stat-mark review"></span><span class="stat-label">Chờ duyệt</span><b>${s.pendingReview}</b></div><div><span class="stat-mark closed"></span><span class="stat-label">Đã đóng</span><b>${s.closed}</b></div></section>`}
 function listV(){const c=CFG[P.pg];return`${P.pg==='cases'?caseStats():''}<div class="card"><div class="tool"><label class="srch">${ic('search')}<input id="q" value="${esc(P.q)}" placeholder="${c.ph}" aria-label="Tìm kiếm"></label><select id="f" aria-label="Lọc theo loại">${c.fo.map(o=>`<option value="${o[0]}"${o[0]===P.f?' selected':''}>${o[1]}</option>`).join('')}</select></div><div id="tb">${tableV()}</div></div>`}
 function val(f,r){const k=f[0],v=r[k];if(!permission('sensitiveRead')&&SENS.has(k))return`<span class="msk" title="Đã che theo vai trò">${v?'••••••••':'—'}</span>`;if(f[2]==='select')return v?esc((f[5].find(o=>o[0]===v)||[0,v])[1]):'—';if(f[2]==='date')return fd(v);return esc(v)||'—'}
 function related(r){if(P.pg==='cases')return`<section class="card sec"><h3>Tiến độ</h3><p class="muted">Trạng thái hiện tại: ${esc(r.status)}. Có thể cập nhật người phụ trách, nội dung và trạng thái bằng nút Chỉnh sửa.</p></section>`;const cs=`<section class="card sec"><h3>Vụ việc liên quan</h3>${r.cases.length?r.cases.map(k=>`<div class="li"><b>VV-2026-${k[0]}</b><span>${CT[k[0]]}</span>${k[1]!=null?`<em class="tag" style="font-style:normal">${CR[k[1]]}</em>`:''}</div>`).join(''):'<p class="muted">Chưa gắn với vụ việc nào.</p>'}</section>`;
@@ -125,7 +140,8 @@ function save(){const c=CFG[P.pg],d={},er={};
  const key=P.pg==='sub'?'idn':P.pg==='veh'?'plate':null,dup=key&&d[key]&&DB[P.pg].some(x=>x[key]===d[key]&&x.id!==P.id);
  if(dup&&!F.ack){const w=$('#wn');w.hidden=false;w.textContent='Đã có bản ghi tương tự, vui lòng kiểm tra trước khi lưu. Bấm Lưu một lần nữa nếu vẫn muốn tiếp tục.';F.ack=true;w.scrollIntoView({block:'center',behavior:'smooth'});return}
  const b=$('#sv');b.disabled=true;b.textContent='Đang lưu…';
- setTimeout(()=>{if(P.id)Object.assign(DB[P.pg].find(x=>x.id===P.id),d);else{const id=Math.max(0,...DB[P.pg].map(x=>Number(x.id)||0))+1,n={id,cases:[],own:[],...d};if(P.pg==='cases')n.code=`VV-2026-${String(id).padStart(5,'0')}`;DB[P.pg].push(n);P.id=n.id}if(P.pg==='cases')localStorage.setItem('cv.caseRecords.v1',JSON.stringify(DB.cases));
+ if(P.pg==='cases'){saveCaseApi(d,b);return}
+ setTimeout(()=>{if(P.id)Object.assign(DB[P.pg].find(x=>x.id===P.id),d);else{const id=Math.max(0,...DB[P.pg].map(x=>Number(x.id)||0))+1,n={id,cases:[],own:[],...d};DB[P.pg].push(n);P.id=n.id}
   P.mode='detail';dirty=false;F.ack=false;render();toast('Đã lưu thay đổi')},650)}
 function back(){P.id&&P.mode==='form'?nav({mode:'detail'}):nav({mode:'list',id:null})}
 function cancel(){dirty?modal('<h3>Hủy thay đổi?</h3><p>Các thông tin vừa nhập sẽ không được lưu.</p><div class="r"><button class="btn ghost" data-act="stay">Tiếp tục chỉnh sửa</button><button class="btn" data-act="discard">Hủy thay đổi</button></div>'):back()}
@@ -133,15 +149,15 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-p],[data-a
  if(d.p)return nav({pg:d.p,mode:'list',id:null,q:'',f:'',page:1});
  if(a==='open')nav({mode:'detail',id:+d.id});else if(a==='edit-row'&&!viewer())nav({mode:'form',id:+d.id});else if(a==='go')nav({pg:d.pg,mode:'detail',id:+d.id,q:'',f:'',page:1});
  else if(a==='list')nav({mode:'list',id:null});else if(a==='add'&&!viewer())nav({mode:'form',id:null});else if(a==='edit'&&!viewer())nav({mode:'form'});
- else if(a==='pg'){P.page=+d.n;$('#tb').innerHTML=tableV()}else if(a==='cancel')cancel();else if(a==='stay')closeM();else if(a==='discard'){closeM();back()}
+ else if(a==='pg'){P.page=+d.n;refreshTable()}else if(a==='cancel')cancel();else if(a==='stay')closeM();else if(a==='discard'){closeM();back()}
  else if(a==='user-active'){CV.updateUser(d.email,{active:d.active!=='true'});render();toast(d.active==='true'?'Đã khóa tài khoản':'Đã mở khóa tài khoản')}
  else if(a==='save-permissions'){const p=policies();PERMISSION_LABELS.forEach(([key])=>Object.keys(DEFAULT_POLICY).forEach(r=>{const input=$(`[data-role-permission="${key}"][data-role="${r}"]`);p[r][key]=!!input?.checked}));localStorage.setItem(POLICY_KEY,JSON.stringify(p));render();toast('Đã lưu phân quyền')}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('tr[data-act],.li.link'))e.target.click();if(e.key==='Escape')closeM()});
-document.addEventListener('input',e=>{const i=e.target.id||'';if(i==='q'){P.q=e.target.value;P.page=1;$('#tb').innerHTML=tableV()}
+document.addEventListener('input',e=>{const i=e.target.id||'';if(i==='q'){P.q=e.target.value;P.page=1;if(P.pg==='cases'){clearTimeout(refreshTable.t);refreshTable.t=setTimeout(refreshTable,300)}else $('#tb').innerHTML=tableV()}
  else if(i.startsWith('f_')){dirty=true;F.ack=false;e.target.closest('.fl').classList.remove('bad');$('#e_'+i.slice(2)).textContent='';$('#wn').hidden=true}});
-document.addEventListener('change',e=>{if(e.target.id==='f'){P.f=e.target.value;P.page=1;$('#tb').innerHTML=tableV()}
+document.addEventListener('change',e=>{if(e.target.id==='f'){P.f=e.target.value;P.page=1;refreshTable()}
  else if(e.target.matches('.user-role')){CV.updateUser(e.target.dataset.email,{role:e.target.value});render();toast('Đã cập nhật vai trò tài khoản')}});
-document.addEventListener('submit',e=>{if(e.target.id==='passwordForm'){e.preventDefault();const data=new FormData(e.target),next=data.get('next');if(next!==data.get('confirm')){toast('Mật khẩu mới nhập lại chưa khớp','err');return}if(!CV.changePassword(CV.currentUser().email,data.get('current'),next)){toast('Mật khẩu hiện tại chưa chính xác','err');return}e.target.reset();toast('Đã đổi mật khẩu')}else if(e.target.id==='fm'){e.preventDefault();save()}});
+document.addEventListener('submit',e=>{if(e.target.id==='passwordForm'){e.preventDefault();const data=new FormData(e.target),next=data.get('next');if(next!==data.get('confirm')){toast('Mật khẩu mới nhập lại chưa khớp','err');return}const form=e.target;api('/api/account/password',{method:'POST',body:{current:data.get('current'),next,confirm:data.get('confirm')}}).then(r=>{form.reset();toast((r&&r.message)||'Đã đổi mật khẩu')}).catch(apiErr)}else if(e.target.id==='fm'){e.preventDefault();save()}});
 render();
 
 CV.applyRole=name=>{role=name;render()};
@@ -158,15 +174,21 @@ CV.openApp=pg=>nav({pg:['cases','sub','veh','users','roles','password'].includes
  const stored=()=>{try{const a=JSON.parse(localStorage.getItem(ACCOUNTS)||'[]');return Array.isArray(a)?a:[]}catch{return[]}};
  const accounts=()=>{const saved=stored();return[...DEMO.map(d=>({...d,...saved.find(a=>a.email===d.email)})),...saved.filter(a=>!DEMO.some(d=>d.email===a.email))]};
  const message=(text,error=false)=>{const e=$('#authMessage');e.textContent=text;e.classList.toggle('error',error)};
- function mode(name){document.querySelectorAll('[data-auth-mode]').forEach(b=>{const on=b.dataset.authMode===name;b.classList.toggle('on',on);b.setAttribute('aria-selected',String(on))});document.querySelectorAll('[data-auth-form]').forEach(f=>f.hidden=f.dataset.authForm!==name);$('#authTitle').textContent=name==='login'?'Đăng nhập':'Tạo tài khoản';$('#authDesc').textContent=name==='login'?'Chọn tài khoản mẫu hoặc nhập thông tin của bạn.':'Đăng ký tài khoản dùng trên trình duyệt này.';message('')}
+ function mode(name){document.querySelectorAll('[data-auth-mode]').forEach(b=>{const on=b.dataset.authMode===name;b.classList.toggle('on',on);b.setAttribute('aria-selected',String(on))});document.querySelectorAll('[data-auth-form]').forEach(f=>f.hidden=f.dataset.authForm!==name);$('#authTitle').textContent=name==='login'?'Đăng nhập':'Tạo tài khoản';$('#authDesc').textContent=name==='login'?'Chọn tài khoản mẫu hoặc nhập thông tin của bạn.':'Đăng ký tài khoản mới với vai trò Người xem.';message('')}
  function fillDemo(){const email=$('#demoAccount').value,a=DEMO.find(x=>x.email===email);if(a){$('#loginEmail').value=a.email;$('#loginPassword').value=a.password}}
  fillDemo();
  document.addEventListener('click',e=>{const b=e.target.closest('[data-auth-mode]');if(b)mode(b.dataset.authMode)});
  $('#demoAccount').addEventListener('change',fillDemo);
- $('#loginForm').addEventListener('submit',e=>{e.preventDefault();const email=$('#loginEmail').value.trim().toLowerCase(),password=$('#loginPassword').value,a=accounts().find(x=>x.email.toLowerCase()===email&&x.password===password&&x.active!==false);if(!a){message('Email hoặc mật khẩu chưa chính xác, hoặc tài khoản đã bị khóa.',true);return}const user={email:a.email,name:a.name,role:a.role};sessionStorage.setItem(SESSION,JSON.stringify(user));window.dispatchEvent(new CustomEvent('cv-authenticated',{detail:user}))});
- $('#registerForm').addEventListener('submit',e=>{e.preventDefault();const name=$('#registerName').value.trim(),email=$('#registerEmail').value.trim().toLowerCase(),password=$('#registerPassword').value,confirm=$('#registerConfirm').value;if(password.length<8){message('Mật khẩu cần có ít nhất 8 ký tự.',true);return}if(password!==confirm){message('Mật khẩu nhập lại chưa khớp.',true);return}if(accounts().some(a=>a.email.toLowerCase()===email)){message('Email này đã được đăng ký.',true);return}const all=stored();all.push({email,password,name,role:'Người xem',active:true});localStorage.setItem(ACCOUNTS,JSON.stringify(all));mode('login');$('#loginEmail').value=email;$('#loginPassword').value='';message('Đăng ký thành công. Hãy đăng nhập bằng mật khẩu vừa tạo.')});
+ const netErr=err=>err&&err.status?err.message:'Không kết nối được máy chủ. Hãy kiểm tra backend đã chạy chưa.';
+ $('#loginForm').addEventListener('submit',async e=>{e.preventDefault();const email=$('#loginEmail').value.trim().toLowerCase(),password=$('#loginPassword').value,btn=e.target.querySelector('button[type=submit]');if(btn)btn.disabled=true;message('Đang đăng nhập…');
+  try{const me=await api('/api/auth/login',{method:'POST',body:{email,password}});const user={email:me.email,name:me.name,role:me.role,permissions:me.permissions};sessionStorage.setItem(SESSION,JSON.stringify(user));message('');window.dispatchEvent(new CustomEvent('cv-authenticated',{detail:user}))}
+  catch(err){message(netErr(err),true)}finally{if(btn)btn.disabled=false}});
+ $('#registerForm').addEventListener('submit',async e=>{e.preventDefault();const name=$('#registerName').value.trim(),email=$('#registerEmail').value.trim().toLowerCase(),password=$('#registerPassword').value,confirm=$('#registerConfirm').value;
+  try{const r=await api('/api/auth/register',{method:'POST',body:{name,email,password,confirm}});mode('login');$('#loginEmail').value=email;$('#loginPassword').value='';message((r&&r.message)||'Đăng ký thành công. Hãy đăng nhập bằng mật khẩu vừa tạo.')}
+  catch(err){message(netErr(err),true)}});
  CV.currentUser=()=>{try{return JSON.parse(sessionStorage.getItem(SESSION)||'null')}catch{return null}};
- CV.logout=()=>sessionStorage.removeItem(SESSION);
+ CV.clearSession=()=>sessionStorage.removeItem(SESSION);
+ CV.logout=()=>{sessionStorage.removeItem(SESSION);api('/api/auth/logout',{method:'POST'}).catch(()=>{})};
  CV.listUsers=()=>accounts().map(({password,...u})=>({...u,active:u.active!==false}));
  CV.updateUser=(email,updates)=>{const all=stored();let item=all.find(a=>a.email===email);if(!item){const demo=DEMO.find(a=>a.email===email);if(!demo)return false;item={...demo};all.push(item)}Object.assign(item,updates);localStorage.setItem(ACCOUNTS,JSON.stringify(all));return true};
  CV.changePassword=(email,current,next)=>{const account=accounts().find(a=>a.email===email);return !!account&&account.password===current&&CV.updateUser(email,{password:next})};
@@ -175,7 +197,7 @@ CV.openApp=pg=>nav({pg:['cases','sub','veh','users','roles','password'].includes
 
 /* ===== Điều hướng giữa Trang chủ và Ứng dụng ===== */
 (function(){
- const B=document.body,L=document.getElementById('landing'),A=document.getElementById('app'),AUTH=document.getElementById('auth'),W=document.getElementById('wipe');let pendingPg='sub';
+ const B=document.body,L=document.getElementById('landing'),A=document.getElementById('app'),AUTH=document.getElementById('auth'),W=document.getElementById('wipe');let pendingPg='cases';
  function view(app,pg,swap){
   if(app&&!CV.currentUser()){pendingPg=pg||'sub';B.classList.remove('in-app');B.classList.add('in-auth');L.hidden=true;A.hidden=true;AUTH.hidden=false;return}
   AUTH.hidden=true;B.classList.remove('in-auth');B.classList.toggle('in-app',app);L.hidden=app;A.hidden=!app;
@@ -196,5 +218,8 @@ CV.openApp=pg=>nav({pg:['cases','sub','veh','users','roles','password'].includes
  addEventListener('cv-authenticated',()=>swap(true,pendingPg));
  function route(){const p=location.hash.slice(1).split('/');view(p[0]==='app',p[1],false)}
  addEventListener('hashchange',route);
+ addEventListener('cv-unauthorized',()=>{if(!CV.currentUser())return;CV.clearSession();pendingPg='cases';view(true,'cases')});
  route();
+ /* Kiểm tra phiên còn hiệu lực khi mở lại trang; làm mới quyền từ máy chủ */
+ if(CV.currentUser())api('/api/auth/me').then(me=>{if(CV.currentUser())sessionStorage.setItem('cv.session.v1',JSON.stringify({email:me.email,name:me.name,role:me.role,permissions:me.permissions}))}).catch(e=>{if(e&&e.status===401)window.dispatchEvent(new Event('cv-unauthorized'))});
 })();
