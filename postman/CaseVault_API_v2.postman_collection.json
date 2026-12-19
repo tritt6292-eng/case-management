@@ -1,0 +1,3825 @@
+{
+  "info": {
+    "name": "CaseVault API v2",
+    "description": "Test API casevault-backend (Spring Boot). Chọn environment 'CaseVault Local', rồi Run collection theo đúng thứ tự thư mục 1→6. Backend: http://localhost:8080 (dùng localhost, không dùng 127.0.0.1). Tài khoản demo: quanly@casevault.vn / xem@casevault.vn, mật khẩu CaseVault2026!.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Tự lấy cookie XSRF-TOKEN và gắn header X-XSRF-TOKEN cho request ghi (POST/PUT/PATCH/DELETE)",
+          "const write = ['POST','PUT','PATCH','DELETE'].includes(pm.request.method);",
+          "if (write) {",
+          "  const attach = () => { const t = pm.cookies.get('XSRF-TOKEN'); if (t) pm.request.headers.upsert({ key: 'X-XSRF-TOKEN', value: t }); };",
+          "  if (pm.cookies.get('XSRF-TOKEN')) { attach(); }",
+          "  else { pm.sendRequest({ url: pm.variables.get('base') + '/api/auth/me', method: 'GET' }, () => attach()); }",
+          "}"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+          "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "base",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "email",
+      "value": "quanly@casevault.vn"
+    },
+    {
+      "key": "password",
+      "value": "CaseVault2026!"
+    },
+    {
+      "key": "myId",
+      "value": ""
+    },
+    {
+      "key": "myName",
+      "value": "Nguyễn Văn An"
+    },
+    {
+      "key": "today",
+      "value": ""
+    },
+    {
+      "key": "ts",
+      "value": ""
+    },
+    {
+      "key": "idn",
+      "value": ""
+    },
+    {
+      "key": "plate",
+      "value": ""
+    },
+    {
+      "key": "caseId",
+      "value": ""
+    },
+    {
+      "key": "subjectId",
+      "value": ""
+    },
+    {
+      "key": "vehicleId",
+      "value": ""
+    },
+    {
+      "key": "viewerId",
+      "value": ""
+    },
+    {
+      "key": "xsrf",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Auth",
+      "item": [
+        {
+          "name": "1.1 Me - lấy cookie XSRF-TOKEN",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/auth/me",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            },
+            "description": "Phải chạy đầu tiên: backend cấp cookie XSRF-TOKEN. 401 là bình thường nếu chưa đăng nhập."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('200 hoặc 401 (cả hai đều cấp cookie)', () => pm.expect([200,401]).to.include(pm.response.code));",
+                  "pm.test('Có cookie XSRF-TOKEN', () => pm.expect(pm.cookies.get('XSRF-TOKEN')).to.be.ok);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.2 Logout (xóa phiên cũ)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/auth/logout",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "logout"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Logout 204 hoặc 200', () => pm.expect([200,204]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.3 Chưa đăng nhập gọi /api/cases → 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/cases",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "cases"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.4 Login sai mật khẩu → 401 MSG-X08",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/auth/login",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"sai-mat-khau\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Mã lỗi MSG-X08', () => pm.expect(pm.response.json().code).to.eql('MSG-X08'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.5 Login thiếu email → 401 MSG-X08",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/auth/login",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"\",\n  \"password\": \"x\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Mã lỗi MSG-X08', () => pm.expect(pm.response.json().code).to.eql('MSG-X08'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.6 Login thành công (Quản lý)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/auth/login",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Vai trò Quản lý', () => pm.expect(j.role).to.eql('Quản lý'));",
+                  "pm.test('Có quyền casesWrite', () => pm.expect(j.permissions.casesWrite).to.eql(true));",
+                  "pm.collectionVariables.set('myId', j.id);",
+                  "pm.collectionVariables.set('myName', j.name);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.7 Me sau đăng nhập",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/auth/me",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Đúng email', () => pm.expect(pm.response.json().email).to.eql(pm.collectionVariables.get('email')||pm.environment.get('email')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.8 Đăng ký tài khoản mới → 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/auth/register",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            },
+            "description": "Tạo tài khoản thật trong DB (không có API xóa). Mỗi lần chạy dùng email khác nhau.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test Postman\",\n  \"email\": \"pm{{ts}}@casevault.vn\",\n  \"password\": \"CaseVault2026!\",\n  \"confirm\": \"CaseVault2026!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const n = String(Date.now());",
+                  "pm.collectionVariables.set('ts', n);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.9 Đăng ký trùng email → 409 MSG-X10",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/auth/register",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test Postman\",\n  \"email\": \"pm{{ts}}@casevault.vn\",\n  \"password\": \"CaseVault2026!\",\n  \"confirm\": \"CaseVault2026!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Mã lỗi MSG-X10', () => pm.expect(pm.response.json().code).to.eql('MSG-X10'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.10 Đăng ký mật khẩu xác nhận không khớp → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/auth/register",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test\",\n  \"email\": \"pm{{ts}}b@casevault.vn\",\n  \"password\": \"CaseVault2026!\",\n  \"confirm\": \"khac\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Mã lỗi MSG-E10', () => pm.expect(pm.response.json().code).to.eql('MSG-E10'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.11 Đăng ký mật khẩu ngắn (<8) → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/auth/register",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test\",\n  \"email\": \"pm{{ts}}c@casevault.vn\",\n  \"password\": \"abc\",\n  \"confirm\": \"abc\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Mã lỗi MSG-E10', () => pm.expect(pm.response.json().code).to.eql('MSG-E10'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.12 Đổi mật khẩu sai mật khẩu hiện tại → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/account/password",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "account",
+                "password"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"current\": \"sai\",\n  \"next\": \"CaseVault2026!\",\n  \"confirm\": \"CaseVault2026!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Mã lỗi MSG-E10', () => pm.expect(pm.response.json().code).to.eql('MSG-E10'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.13 Đổi mật khẩu xác nhận không khớp → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/account/password",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "account",
+                "password"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"current\": \"{{password}}\",\n  \"next\": \"CaseVault2026!\",\n  \"confirm\": \"khac\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Mã lỗi MSG-E10', () => pm.expect(pm.response.json().code).to.eql('MSG-E10'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Đối tượng (subjects)",
+      "item": [
+        {
+          "name": "2.1 Danh sách",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/subjects?page=0&size=10",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "subjects"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Có items (mảng)', () => pm.expect(pm.response.json().items).to.be.an('array'));",
+                  "pm.test('Có totalElements', () => pm.expect(pm.response.json()).to.have.property('totalElements'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.2 Lọc theo loại INDIVIDUAL",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/subjects?type=INDIVIDUAL",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "subjects"
+              ],
+              "query": [
+                {
+                  "key": "type",
+                  "value": "INDIVIDUAL"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Có items (mảng)', () => pm.expect(pm.response.json().items).to.be.an('array'));",
+                  "pm.test('Có totalElements', () => pm.expect(pm.response.json()).to.have.property('totalElements'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.3 Tìm theo từ khóa",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/subjects?q=Nguyễn",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "subjects"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "Nguyễn"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Có items (mảng)', () => pm.expect(pm.response.json().items).to.be.an('array'));",
+                  "pm.test('Có totalElements', () => pm.expect(pm.response.json()).to.have.property('totalElements'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.4 Tạo đối tượng → 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/subjects",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "subjects"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"INDIVIDUAL\",\n  \"name\": \"Nguyễn Test Postman\",\n  \"birth\": \"1990-01-01\",\n  \"idn\": \"{{idn}}\",\n  \"addr\": \"1 Test, Quận 1, TP.HCM\",\n  \"note\": \"Postman\",\n  \"confirmDuplicate\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const n = String(Date.now());",
+                  "pm.collectionVariables.set('idn', '79'+n.slice(-10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.collectionVariables.set('subjectId', j.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.5 Tạo trùng giấy tờ → 409 MSG-X09",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/subjects",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "subjects"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"INDIVIDUAL\",\n  \"name\": \"Trùng giấy tờ\",\n  \"birth\": \"1990-01-01\",\n  \"idn\": \"{{idn}}\",\n  \"addr\": \"2 Test\",\n  \"note\": \"\",\n  \"confirmDuplicate\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Mã lỗi MSG-X09', () => pm.expect(pm.response.json().code).to.eql('MSG-X09'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.6 Tạo trùng nhưng xác nhận (confirmDuplicate) → 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/subjects",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "subjects"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"INDIVIDUAL\",\n  \"name\": \"Trùng giấy tờ (xác nhận)\",\n  \"birth\": \"1990-01-01\",\n  \"idn\": \"{{idn}}\",\n  \"addr\": \"2 Test\",\n  \"note\": \"\",\n  \"confirmDuplicate\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.7 Tạo thiếu tên → 400 MSG-E10",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/subjects",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "subjects"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"INDIVIDUAL\",\n  \"name\": \"\",\n  \"idn\": \"\",\n  \"confirmDuplicate\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Mã lỗi MSG-E10', () => pm.expect(pm.response.json().code).to.eql('MSG-E10'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.8 Tạo loại không hợp lệ → 400 MSG-E10",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/subjects",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "subjects"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"ROBOT\",\n  \"name\": \"X\",\n  \"confirmDuplicate\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Mã lỗi MSG-E10', () => pm.expect(pm.response.json().code).to.eql('MSG-E10'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.9 Tạo ngày sinh tương lai → 400 MSG-E10",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/subjects",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "subjects"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"INDIVIDUAL\",\n  \"name\": \"X\",\n  \"birth\": \"2099-01-01\",\n  \"confirmDuplicate\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Mã lỗi MSG-E10', () => pm.expect(pm.response.json().code).to.eql('MSG-E10'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.10 Chi tiết",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/subjects/{{subjectId}}",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "subjects",
+                "{{subjectId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Đúng tên', () => pm.expect(j.name).to.eql('Nguyễn Test Postman'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.11 Cập nhật",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/subjects/{{subjectId}}",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "subjects",
+                "{{subjectId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"INDIVIDUAL\",\n  \"name\": \"Nguyễn Test Postman (sửa)\",\n  \"birth\": \"1990-01-01\",\n  \"idn\": \"{{idn}}\",\n  \"addr\": \"2 Test\",\n  \"note\": \"đã sửa\",\n  \"confirmDuplicate\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.12 Chi tiết sau cập nhật",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/subjects/{{subjectId}}",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "subjects",
+                "{{subjectId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Tên đã đổi', () => pm.expect(j.name).to.eql('Nguyễn Test Postman (sửa)'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.13 Không tồn tại → 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/subjects/999999",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "subjects",
+                "999999"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Phương tiện (vehicles)",
+      "item": [
+        {
+          "name": "3.1 Danh sách",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/vehicles?page=0&size=10",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "vehicles"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Có items (mảng)', () => pm.expect(pm.response.json().items).to.be.an('array'));",
+                  "pm.test('Có totalElements', () => pm.expect(pm.response.json()).to.have.property('totalElements'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.2 Lọc theo loại xe",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/vehicles?vtype=Ô tô",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "vehicles"
+              ],
+              "query": [
+                {
+                  "key": "vtype",
+                  "value": "Ô tô"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Có items (mảng)', () => pm.expect(pm.response.json().items).to.be.an('array'));",
+                  "pm.test('Có totalElements', () => pm.expect(pm.response.json()).to.have.property('totalElements'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.3 Tìm theo biển số",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/vehicles?q=51A",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "vehicles"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "51A"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Có items (mảng)', () => pm.expect(pm.response.json().items).to.be.an('array'));",
+                  "pm.test('Có totalElements', () => pm.expect(pm.response.json()).to.have.property('totalElements'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.4 Tạo phương tiện → 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/vehicles",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "vehicles"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vtype\": \"Ô tô\",\n  \"plate\": \"{{plate}}\",\n  \"brand\": \"Mazda\",\n  \"color\": \"Xám\",\n  \"chassis\": \"POSTMAN{{plate}}\",\n  \"engine\": \"PM{{plate}}\",\n  \"note\": \"Postman\",\n  \"confirmDuplicate\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const n = String(Date.now());",
+                  "pm.collectionVariables.set('plate', '99Z-'+n.slice(-6));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.collectionVariables.set('vehicleId', j.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.5 Tạo trùng biển số → 409 MSG-X09",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/vehicles",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "vehicles"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vtype\": \"Ô tô\",\n  \"plate\": \"{{plate}}\",\n  \"brand\": \"Mazda\",\n  \"color\": \"Xám\",\n  \"chassis\": \"X\",\n  \"engine\": \"X\",\n  \"note\": \"\",\n  \"confirmDuplicate\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Mã lỗi MSG-X09', () => pm.expect(pm.response.json().code).to.eql('MSG-X09'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.6 Loại xe không hợp lệ → 400 MSG-E10",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/vehicles",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "vehicles"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vtype\": \"Tàu thủy\",\n  \"plate\": \"ZZ-1\",\n  \"confirmDuplicate\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Mã lỗi MSG-E10', () => pm.expect(pm.response.json().code).to.eql('MSG-E10'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.7 Chi tiết",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/vehicles/{{vehicleId}}",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "vehicles",
+                "{{vehicleId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Đúng biển số', () => pm.expect(j.plate).to.eql(pm.collectionVariables.get('plate')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.8 Cập nhật",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/vehicles/{{vehicleId}}",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "vehicles",
+                "{{vehicleId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vtype\": \"Ô tô\",\n  \"plate\": \"{{plate}}\",\n  \"brand\": \"Mazda\",\n  \"color\": \"Đen\",\n  \"chassis\": \"POSTMAN{{plate}}\",\n  \"engine\": \"PM{{plate}}\",\n  \"note\": \"đã sửa\",\n  \"confirmDuplicate\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.9 Gắn phương tiện cho đối tượng (OWNER) → 200",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/subjects/{{subjectId}}/vehicles/{{vehicleId}}",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "subjects",
+                "{{subjectId}}",
+                "vehicles",
+                "{{vehicleId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"relation\": \"OWNER\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.10 Gắn với quan hệ sai → 400 MSG-E10",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/subjects/{{subjectId}}/vehicles/{{vehicleId}}",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "subjects",
+                "{{subjectId}}",
+                "vehicles",
+                "{{vehicleId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"relation\": \"XYZ\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Mã lỗi MSG-E10', () => pm.expect(pm.response.json().code).to.eql('MSG-E10'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.11 Chi tiết đối tượng có phương tiện",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/subjects/{{subjectId}}",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "subjects",
+                "{{subjectId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.12 Gỡ phương tiện khỏi đối tượng → 200",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/subjects/{{subjectId}}/vehicles/{{vehicleId}}",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "subjects",
+                "{{subjectId}}",
+                "vehicles",
+                "{{vehicleId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.13 Không tồn tại → 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/vehicles/999999",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "vehicles",
+                "999999"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Vụ việc (cases)",
+      "item": [
+        {
+          "name": "4.1 Danh sách",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/cases?page=0&size=10",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "cases"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Có items (mảng)', () => pm.expect(pm.response.json().items).to.be.an('array'));",
+                  "pm.test('Có totalElements', () => pm.expect(pm.response.json()).to.have.property('totalElements'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.2 Tìm kiếm theo từ khóa",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/cases?q=hợp đồng",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "cases"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "hợp đồng"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Có items (mảng)', () => pm.expect(pm.response.json().items).to.be.an('array'));",
+                  "pm.test('Có totalElements', () => pm.expect(pm.response.json()).to.have.property('totalElements'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.3 Lọc theo trạng thái Mới",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/cases?status=Mới",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "cases"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "Mới"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Có items (mảng)', () => pm.expect(pm.response.json().items).to.be.an('array'));",
+                  "pm.test('Có totalElements', () => pm.expect(pm.response.json()).to.have.property('totalElements'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.4 Thống kê",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/cases/stats",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "cases",
+                "stats"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Có total/inProgress/pendingReview/closed', () => { ['total','inProgress','pendingReview','closed'].forEach(k => pm.expect(j).to.have.property(k)); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.5 Meta (trạng thái, loại)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/cases/meta",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "cases",
+                "meta"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Có 6 trạng thái', () => pm.expect(j.statuses.length).to.eql(6));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.6 Tạo vụ việc → 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/cases",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "cases"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Vụ việc test Postman\",\n  \"category\": \"Hợp đồng\",\n  \"status\": \"Mới\",\n  \"assignee\": \"{{myName}}\",\n  \"created\": \"{{today}}\",\n  \"description\": \"Tạo từ Postman\",\n  \"reason\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('today', new Date().toISOString().slice(0,10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test('Mã dạng VV-YYYY-NNNNN', () => pm.expect(j.code).to.match(/^VV-\\d{4}-\\d{5}$/));",
+                  "pm.collectionVariables.set('caseId', j.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.7 Tạo thiếu tiêu đề → 400 MSG-E10",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/cases",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "cases"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"\",\n  \"category\": \"Hợp đồng\",\n  \"status\": \"Mới\",\n  \"created\": \"{{today}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Mã lỗi MSG-E10', () => pm.expect(pm.response.json().code).to.eql('MSG-E10'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.8 Tạo ngày tương lai → 400 MSG-E10",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/cases",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "cases"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"X\",\n  \"category\": \"Hợp đồng\",\n  \"status\": \"Mới\",\n  \"created\": \"2099-01-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Mã lỗi MSG-E10', () => pm.expect(pm.response.json().code).to.eql('MSG-E10'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.9 Tạo với trạng thái khác Mới → 409 MSG-E05",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/cases",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "cases"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"X\",\n  \"category\": \"Hợp đồng\",\n  \"status\": \"Đã duyệt\",\n  \"created\": \"{{today}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Mã lỗi MSG-E05', () => pm.expect(pm.response.json().code).to.eql('MSG-E05'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.10 Tạo với người phụ trách không tồn tại → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/cases",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "cases"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"X\",\n  \"category\": \"Hợp đồng\",\n  \"status\": \"Mới\",\n  \"assignee\": \"Không Có Người Này\",\n  \"created\": \"{{today}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Mã lỗi MSG-E10', () => pm.expect(pm.response.json().code).to.eql('MSG-E10'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.11 Chi tiết",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/cases/{{caseId}}",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "cases",
+                "{{caseId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Trạng thái Mới', () => pm.expect(j.status).to.eql('Mới'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.12 Cập nhật",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/cases/{{caseId}}",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "cases",
+                "{{caseId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Vụ việc test Postman (đã sửa)\",\n  \"category\": \"Hợp đồng\",\n  \"status\": \"Mới\",\n  \"assignee\": \"{{myName}}\",\n  \"created\": \"{{today}}\",\n  \"description\": \"Đã cập nhật\",\n  \"reason\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.13 Gán đối tượng (RELATED) → 200",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/cases/{{caseId}}/subjects/{{subjectId}}",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "cases",
+                "{{caseId}}",
+                "subjects",
+                "{{subjectId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"relation\": \"RELATED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.14 Gán đối tượng quan hệ sai → 400",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/cases/{{caseId}}/subjects/{{subjectId}}",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "cases",
+                "{{caseId}}",
+                "subjects",
+                "{{subjectId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"relation\": \"XYZ\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Mã lỗi MSG-E10', () => pm.expect(pm.response.json().code).to.eql('MSG-E10'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.15 Gán phương tiện → 200",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/cases/{{caseId}}/vehicles/{{vehicleId}}",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "cases",
+                "{{caseId}}",
+                "vehicles",
+                "{{vehicleId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"relation\": \"RELATED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.16 Phân công (Mới → Đã phân công) → 200",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/cases/{{caseId}}/assign",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "cases",
+                "{{caseId}}",
+                "assign"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assigneeId\": \"{{myId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.17 Phân công lần 2 (không còn ở Mới) → 409 MSG-E05",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/cases/{{caseId}}/assign",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "cases",
+                "{{caseId}}",
+                "assign"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assigneeId\": \"{{myId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Mã lỗi MSG-E05', () => pm.expect(pm.response.json().code).to.eql('MSG-E05'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.18 Chuyển nhảy sang Đã đóng → 409 MSG-E05",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/cases/{{caseId}}/transitions",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "cases",
+                "{{caseId}}",
+                "transitions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"toStatusId\": 6,\n  \"reason\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Mã lỗi MSG-E05', () => pm.expect(pm.response.json().code).to.eql('MSG-E05'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.19 Chuyển sang Đang xử lý → 200",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/cases/{{caseId}}/transitions",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "cases",
+                "{{caseId}}",
+                "transitions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"toStatusId\": 3,\n  \"reason\": \"Bắt đầu xử lý\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.20 Chi tiết: trạng thái Đang xử lý",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/cases/{{caseId}}",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "cases",
+                "{{caseId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Trạng thái Đang xử lý', () => pm.expect(j.status).to.eql('Đang xử lý'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.21 Gửi duyệt khi chưa có ghi chú xử lý → 4xx",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/cases/{{caseId}}/transitions",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "cases",
+                "{{caseId}}",
+                "transitions"
+              ]
+            },
+            "description": "BR: cần ít nhất một ghi chú xử lý trước khi gửi duyệt (MSG-X01).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"toStatusId\": 4,\n  \"reason\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Bị từ chối (400/409)', () => pm.expect([400,409]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.22 Lịch sử xử lý",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/cases/{{caseId}}/history",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "cases",
+                "{{caseId}}",
+                "history"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Có ít nhất 2 bản ghi (tạo, phân công...)', () => pm.expect(j.length).to.be.at.least(2));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.23 Gỡ đối tượng khỏi vụ việc",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/cases/{{caseId}}/subjects/{{subjectId}}",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "cases",
+                "{{caseId}}",
+                "subjects",
+                "{{subjectId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.24 Gỡ phương tiện khỏi vụ việc",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/cases/{{caseId}}/vehicles/{{vehicleId}}",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "cases",
+                "{{caseId}}",
+                "vehicles",
+                "{{vehicleId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.25 Không tồn tại → 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/cases/999999",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "cases",
+                "999999"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4.26 Tham số sai kiểu (page=abc) → 400",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/cases?page=abc",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "cases"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "abc"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. Quản trị (admin)",
+      "item": [
+        {
+          "name": "5.1 Danh sách người dùng",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/admin/users",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Có items', () => pm.expect(j.items).to.be.an('array'));",
+                  "const v = j.items.find(u => u.email === 'xem@casevault.vn'); pm.test('Có tài khoản xem@', () => pm.expect(v).to.be.ok); if (v) pm.collectionVariables.set('viewerId', v.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5.2 Đổi vai trò (giữ Người xem) → 200",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/admin/users/{{viewerId}}/role",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users",
+                "{{viewerId}}",
+                "role"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"Người xem\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5.3 Khóa tài khoản xem@ → 200",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/admin/users/{{viewerId}}/lock",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users",
+                "{{viewerId}}",
+                "lock"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5.4 Tài khoản bị khóa không đăng nhập được → 401",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/auth/login",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Đăng nhập thất bại không ảnh hưởng phiên Quản lý đang dùng.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"xem@casevault.vn\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5.5 Mở khóa tài khoản xem@ → 200",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/admin/users/{{viewerId}}/unlock",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users",
+                "{{viewerId}}",
+                "unlock"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5.6 Tự khóa chính mình → bị từ chối",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/admin/users/{{myId}}/lock",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users",
+                "{{myId}}",
+                "lock"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Bị từ chối (4xx)', () => pm.expect(pm.response.code).to.be.within(400,409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5.7 Khóa người dùng không tồn tại → 404",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/admin/users/999999/lock",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users",
+                "999999",
+                "lock"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5.8 Danh sách vai trò & quyền",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/admin/roles",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "roles"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Có vai trò', () => pm.expect(pm.response.json()).to.be.an('array').that.is.not.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5.9 Nhật ký truy cập",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/admin/audit-logs?page=0&size=20",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "audit-logs"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Có items (mảng)', () => pm.expect(pm.response.json().items).to.be.an('array'));",
+                  "pm.test('Có totalElements', () => pm.expect(pm.response.json()).to.have.property('totalElements'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5.10 Nhật ký lọc theo kết quả FAILURE",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/admin/audit-logs?result=FAILURE",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "audit-logs"
+              ],
+              "query": [
+                {
+                  "key": "result",
+                  "value": "FAILURE"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Có items (mảng)', () => pm.expect(pm.response.json().items).to.be.an('array'));",
+                  "pm.test('Có totalElements', () => pm.expect(pm.response.json()).to.have.property('totalElements'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5.11 Nhật ký lọc theo username",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/admin/audit-logs?username={{email}}",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "audit-logs"
+              ],
+              "query": [
+                {
+                  "key": "username",
+                  "value": "{{email}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Có items (mảng)', () => pm.expect(pm.response.json().items).to.be.an('array'));",
+                  "pm.test('Có totalElements', () => pm.expect(pm.response.json()).to.have.property('totalElements'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6. Phân quyền (Người xem)",
+      "item": [
+        {
+          "name": "6.1 Logout Quản lý",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/auth/logout",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "logout"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Logout OK', () => pm.expect([200,204]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6.2 Login Người xem",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/auth/login",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"xem@casevault.vn\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Vai trò Người xem', () => pm.expect(j.role).to.eql('Người xem'));",
+                  "pm.test('Không có casesWrite', () => pm.expect(j.permissions.casesWrite).to.eql(false));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6.3 Người xem đọc danh sách vụ việc → 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/cases",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "cases"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Có items (mảng)', () => pm.expect(pm.response.json().items).to.be.an('array'));",
+                  "pm.test('Có totalElements', () => pm.expect(pm.response.json()).to.have.property('totalElements'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6.4 Người xem tạo vụ việc → 403 MSG-E04",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/cases",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "cases"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"x\",\n  \"category\": \"Hợp đồng\",\n  \"status\": \"Mới\",\n  \"created\": \"{{today}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Mã lỗi MSG-E04', () => pm.expect(pm.response.json().code).to.eql('MSG-E04'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6.5 Người xem sửa đối tượng → 403",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/subjects/{{subjectId}}",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "subjects",
+                "{{subjectId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"INDIVIDUAL\",\n  \"name\": \"hack\",\n  \"confirmDuplicate\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6.6 Người xem xem đối tượng: trường nhạy cảm bị che",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/subjects/{{subjectId}}",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "subjects",
+                "{{subjectId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('idn bị che', () => pm.expect(j.idn).to.eql('••••••••'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6.7 Người xem vào audit-logs → 403",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/admin/audit-logs",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "audit-logs"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6.8 Người xem vào danh sách người dùng → 403",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/api/admin/users",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6.9 Logout Người xem",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/auth/logout",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "logout"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Logout OK', () => pm.expect([200,204]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6.10 Login lại Quản lý",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{xsrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/auth/login",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Luu XSRF-TOKEN moi nhat de cac request ghi gui lai trong header X-XSRF-TOKEN",
+                  "{ const x = pm.cookies.get('XSRF-TOKEN'); if (x) pm.collectionVariables.set('xsrf', x); }",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
