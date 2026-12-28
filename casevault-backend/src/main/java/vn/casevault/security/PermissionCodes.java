@@ -14,6 +14,10 @@ public final class PermissionCodes {
     public static final String RECORD_READ = "RECORD_READ";
     public static final String RECORD_WRITE = "RECORD_WRITE";
     public static final String SENSITIVE_READ = "SENSITIVE_READ";   // xem day du truong nhay cam
+    // tai lieu, ghi chu xu ly (V5). Xem danh sach va xem truoc tai lieu dung CASE_READ.
+    public static final String ATTACHMENT_UPLOAD = "ATTACHMENT_UPLOAD";
+    public static final String ATTACHMENT_DOWNLOAD = "ATTACHMENT_DOWNLOAD";
+    public static final String CASE_NOTE = "CASE_NOTE";           // them ghi chu xu ly
     // quan tri
     public static final String USER_MANAGE = "USER_MANAGE";   // quan ly nguoi dung, gan vai tro
     public static final String ROLE_VIEW = "ROLE_VIEW";       // xem vai tro va quyen
