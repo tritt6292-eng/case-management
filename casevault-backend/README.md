@@ -132,3 +132,53 @@ Giả định cần Trí xác nhận (SCRUM-398):
 10. **Chưa làm:** sửa vai trò, gán quyền từ giao diện (FR-AUTH-09, Nên có), xuất nhật ký CSV (FR-AUDIT-06, Có thể), các trang biểu mẫu `GET /admin/users/new` và `/edit`.
 
 **(Đã thay)** Các route Thymeleaf ở đây đã chuyển thành API JSON, xem mục "Khớp với frontend" ở đầu file.
+
+## Module Tài liệu, ghi chú xử lý và API tra cứu (bổ sung)
+
+Bổ sung phần backend còn thiếu so với SRS v0.2: ATT (tài liệu), FR-HIST-02 (ghi chú xử lý) và hai API tra cứu cho giao diện.
+Migration mới: `V5__attachments_and_notes.sql` (bảng `attachments`, 3 quyền mới).
+
+### API mới
+
+| Phương thức, đường dẫn | Quyền | Mô tả |
+|---|---|---|
+| `GET /api/cases/{id}/attachments` | `CASE_READ` | Danh sách tài liệu của hồ sơ, mới nhất trước. Ghi nhật ký `VIEW_ATTACHMENTS` |
+| `POST /api/cases/{id}/attachments` | `ATTACHMENT_UPLOAD` | Tải lên một hoặc nhiều tệp. `multipart/form-data`: `files` (nhiều tệp), `previousVersionId` (tuỳ chọn, chỉ với một tệp), `description` (tuỳ chọn). Trả 201 `{items, code: "MSG-S03", message}` |
+| `GET /api/attachments/{id}/preview` | `CASE_READ` | Xem trước ảnh (jpg, jpeg, png), `Content-Disposition: inline`. Người chỉ đọc dùng được |
+| `GET /api/attachments/{id}/download` | `ATTACHMENT_DOWNLOAD` | Tải xuống. Header `X-File-Integrity: OK` hoặc `MISMATCH` (kèm `X-Message-Code: MSG-W01` khi mã băm không khớp, FR-ATT-08) |
+| `POST /api/cases/{id}/notes` | `CASE_NOTE` | Thêm ghi chú xử lý `{content}`, trả 201. Ghi vào lịch sử (action `ADD_NOTE`), xem qua `GET /api/cases/{id}/history` |
+| `GET /api/cases/{id}/transitions` | `CASE_READ` | Các hành động chuyển trạng thái người dùng được phép làm ngay lúc này: `[{toStatusId, toStatus, requiresReason, needsAssignee}]`. Dùng `toStatusId` để gọi `POST /api/cases/{id}/transitions` |
+| `GET /api/cases/assignees` | `CASE_EDIT` | Danh sách tài khoản đang hoạt động `[{id, name}]` để chọn người phụ trách |
+
+Không có API xoá hoặc ghi đè tài liệu (BR-06, FR-ATT-07). Tải lại tệp là một bản ghi mới, tuỳ chọn trỏ về bản trước bằng `previousVersionId`.
+
+**Đóng và mở lại hồ sơ** đã có sẵn qua `POST /api/cases/{id}/transitions` (Đã duyệt → Đã đóng cần `CASE_REVIEW`; Đã đóng → Đang xử lý cần `CASE_REOPEN` và lý do). **Gửi duyệt** (Đang xử lý → Chờ duyệt) bắt buộc đã có ít nhất một ghi chú xử lý (MSG-X01), nên giao diện cần cho nhập ghi chú trước.
+
+### Quy tắc tải lên (FR-ATT-02, NFR-SEC-03)
+
+- Thứ tự kiểm tra: hồ sơ tồn tại (404) → quyền (403) → hồ sơ đã đóng (409) → dữ liệu (400, 413, 415).
+- Cho phép `jpg, jpeg, png, pdf, docx, xlsx`, tối đa 20 MB mỗi tệp (cấu hình `casevault.attachments.*`; `mp4` là mức "Nên có", chỉ bật khi OTS xác nhận).
+- Không tin tên tệp hay `Content-Type` của trình duyệt: kiểm tra đuôi tệp **và** chữ ký nội dung (ví dụ `.exe` đổi tên thành `.pdf` bị từ chối, MSG-E08).
+- Tên lưu trong kho là UUID do hệ thống sinh, không dùng tên người dùng đặt, nên không ghi đè được và không đi ra ngoài thư mục kho.
+- Tính SHA-256 trong lúc ghi tệp, lưu ở cột `file_hash`. Tải nhiều tệp: tất cả hoặc không (một tệp sai thì không lưu tệp nào).
+- Mỗi tệp tải lên ghi một dòng lịch sử `UPLOAD_ATTACHMENT` và một bản ghi nhật ký `UPLOAD_ATTACHMENT`.
+- Kho tệp ở `casevault.attachments.storage-dir` (mặc định `./data/attachments`; trong Docker là volume `casevault-files` gắn vào `/data/attachments`).
+
+### Quyền mới và nhóm quyền trên màn hình Vai trò
+
+| Mã quyền | Thuộc nhóm trên giao diện | Mặc định |
+|---|---|---|
+| `ATTACHMENT_UPLOAD`, `CASE_NOTE` | "Tạo và sửa hồ sơ vụ việc" (`casesWrite`) | Quản lý có, Người xem không |
+| `ATTACHMENT_DOWNLOAD` | "Xem trường dữ liệu nhạy cảm" (`sensitiveRead`) | Quản lý có, Người xem không |
+
+Nhờ gộp vào các nhóm có sẵn nên màn hình Vai trò và quyền không cần thêm công tắc mới. Xem danh sách và xem trước ảnh dùng `CASE_READ`, nên Người xem xem được nhưng không tải xuống (SRS mục 7).
+
+### Lưu ý khi nâng cấp CSDL đã có dữ liệu mẫu
+
+`V100__demo_data.sql` (profile `dev`) đã được áp dụng trên CSDL cũ, nên V5 có số thấp hơn. Đã bật `spring.flyway.out-of-order: true` để V5 vẫn được áp dụng. Cách khác: `docker compose down -v` rồi chạy lại (mất dữ liệu thử).
+
+### Cần Trí/Nhóm xác nhận
+
+- Giới hạn ghi chú 2000 ký tự (`CaseNoteService.MAX_LENGTH`) là do nhóm chọn, SRS chưa nêu.
+- Gộp 3 quyền mới vào nhóm quyền hiện có (bảng trên) thay vì thêm công tắc riêng.
+- Chưa làm (mức "Nên có" hoặc "Có thể"): xoá mềm và khôi phục tài liệu (FR-EXT-06), video mp4 (FR-ATT-09), gắn nhãn tài liệu qua API sửa (FR-ATT-10, hiện chỉ nhập `description` lúc tải lên).

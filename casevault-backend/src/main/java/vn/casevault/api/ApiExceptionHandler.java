@@ -11,6 +11,9 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import vn.casevault.common.BusinessException;
 import vn.casevault.common.MessageCode;
 
@@ -33,8 +36,15 @@ public class ApiExceptionHandler {
         return build(ex.getStatus(), ex.getCode(), locale);
     }
 
+    /** Tep qua dung luong khi loi duoc nem trong luc xu ly yeu cau (truong hop nem truoc controller xem UploadExceptionAdvice). */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    ResponseEntity<ApiError> tooLarge(MaxUploadSizeExceededException ex, Locale locale) {
+        return build(HttpStatus.PAYLOAD_TOO_LARGE, MessageCode.MSG_E09, locale);
+    }
+
     @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class,
-            MissingServletRequestParameterException.class})
+            MissingServletRequestParameterException.class, MissingServletRequestPartException.class,
+            MultipartException.class})
     ResponseEntity<ApiError> malformed(Exception ex, Locale locale) {
         return build(HttpStatus.BAD_REQUEST, MessageCode.MSG_E10, locale);
     }

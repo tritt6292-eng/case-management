@@ -73,6 +73,7 @@ public class SecurityConfig {
             config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
             config.setAllowedHeaders(List.of("Content-Type", "X-XSRF-TOKEN", "Accept"));
             config.setAllowCredentials(true);
+            config.setExposedHeaders(List.of("Content-Disposition", "X-File-Integrity", "X-Message-Code"));
             source.registerCorsConfiguration("/api/**", config);
         }
         return source;

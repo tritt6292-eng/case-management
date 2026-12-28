@@ -12,7 +12,7 @@ import vn.casevault.security.PermissionCodes;
  * khi vai tro co ma quyen dai dien (indicator).
  *
  * casesWrite gom ca quyen quy trinh (phan cong, xu ly, duyet, mo lai) vi frontend cho phep doi trang thai
- * va nguoi phu trach ngay trong form sua ho so.
+ * va nguoi phu trach ngay trong form sua ho so; cung nhom nay con co tai len tai lieu va them ghi chu xu ly (V5).
  */
 public final class PolicyKeys {
 
@@ -23,10 +23,12 @@ public final class PolicyKeys {
             new Key("casesRead", PermissionCodes.CASE_READ, List.of(PermissionCodes.CASE_READ)),
             new Key("casesWrite", PermissionCodes.CASE_EDIT, List.of(PermissionCodes.CASE_EDIT,
                     PermissionCodes.CASE_ASSIGN, PermissionCodes.CASE_PROCESS, PermissionCodes.CASE_REVIEW,
-                    PermissionCodes.CASE_REOPEN)),
+                    PermissionCodes.CASE_REOPEN, PermissionCodes.ATTACHMENT_UPLOAD, PermissionCodes.CASE_NOTE)),
             new Key("recordsRead", PermissionCodes.RECORD_READ, List.of(PermissionCodes.RECORD_READ)),
             new Key("recordsWrite", PermissionCodes.RECORD_WRITE, List.of(PermissionCodes.RECORD_WRITE)),
-            new Key("sensitiveRead", PermissionCodes.SENSITIVE_READ, List.of(PermissionCodes.SENSITIVE_READ)),
+            // tai tai lieu xuong di cung quyen xem du lieu nhay cam (nguoi chi doc khong tai xuong, SRS muc 7)
+            new Key("sensitiveRead", PermissionCodes.SENSITIVE_READ,
+                    List.of(PermissionCodes.SENSITIVE_READ, PermissionCodes.ATTACHMENT_DOWNLOAD)),
             new Key("usersManage", PermissionCodes.USER_MANAGE,
                     List.of(PermissionCodes.USER_MANAGE, PermissionCodes.AUDIT_VIEW)),
             new Key("rolesManage", PermissionCodes.ROLE_MANAGE,

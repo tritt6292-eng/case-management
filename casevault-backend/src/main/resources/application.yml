@@ -13,6 +13,12 @@ spring:
       hibernate.jdbc.time_zone: UTC   # luu UTC, hien thi gio VN o tang giao dien (FR-COM-04)
   flyway:
     enabled: true
+    # Cho phep ap dung migration moi (V5...) tren CSDL da co du lieu mau V100; xem README
+    out-of-order: true
+  servlet:
+    multipart:
+      max-file-size: 20MB       # FR-ATT-02 (gia tri cho OTS); doi cung casevault.attachments.max-size-bytes
+      max-request-size: 100MB   # tai nhieu tep mot lan (FR-ATT-01)
   messages:
     basename: messages
     encoding: UTF-8
@@ -23,3 +29,7 @@ server:
 casevault:
   security:
     password-min-length: 8   # FR-AUTH-10, gia tri cho OTS
+  attachments:
+    storage-dir: ${CASEVAULT_ATTACHMENTS_STORAGE_DIR:./data/attachments}   # kho tep, tach khoi CSDL (FR-ATT-03)
+    max-size-bytes: 20971520                                               # 20 MB moi tep (FR-ATT-02, cho OTS)
+    allowed-types: jpg,jpeg,png,pdf,docx,xlsx                              # FR-ATT-02; mp4 la muc Nen co (FR-ATT-09), them vao day khi OTS xac nhan

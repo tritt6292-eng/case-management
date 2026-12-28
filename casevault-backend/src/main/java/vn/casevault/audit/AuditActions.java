@@ -23,6 +23,10 @@ public final class AuditActions {
     public static final String UNLINK_RECORD = "UNLINK_RECORD";
     // tai lieu: module tai lieu phai ghi su kien nay moi lan tai xuong (UC-ATT-03), ca khi bi tu choi
     public static final String DOWNLOAD_ATTACHMENT = "DOWNLOAD_ATTACHMENT";
+    public static final String UPLOAD_ATTACHMENT = "UPLOAD_ATTACHMENT";
+    public static final String VIEW_ATTACHMENTS = "VIEW_ATTACHMENTS";   // xem danh sach va xem truoc (UC-ATT-02)
+    // ghi chu xu ly
+    public static final String ADD_NOTE = "ADD_NOTE";
     // nguoi dung, vai tro, quyen
     public static final String VIEW_USERS = "VIEW_USERS";
     public static final String USER_CREATE = "USER_CREATE";
